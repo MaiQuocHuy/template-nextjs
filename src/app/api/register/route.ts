@@ -60,22 +60,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(response.data, {
       status: response.data.statusCode || 201,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Registration error:", error);
 
     // Handle API errors from backend
-    if (error.response?.data) {
-      const errorData: BackendErrorResponse = error.response.data;
-      return NextResponse.json(errorData, {
-        status: error.response.status || 500,
-      });
+    if (typeof error === "object" && error !== null && "response" in error) {
+      const axiosError = error as {
+        response?: { data?: BackendErrorResponse; status?: number };
+      };
+      if (axiosError.response?.data) {
+        return NextResponse.json(axiosError.response.data, {
+          status: axiosError.response.status || 500,
+        });
+      }
     }
 
     // Handle other errors
     return NextResponse.json(
       {
         statusCode: 500,
-        message: error.message || "Internal server error",
+        message:
+          error instanceof Error ? error.message : "Internal server error",
         data: null,
         timestamp: new Date().toISOString(),
       },

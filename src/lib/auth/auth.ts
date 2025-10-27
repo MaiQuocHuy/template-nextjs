@@ -35,97 +35,129 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
   ...authConfig,
   providers: [
     // Google OAuth Provider
-    Google({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      authorization: {
-        params: {
-          prompt: "consent",
-          access_type: "offline",
-          response_type: "code",
-        },
-      },
-      profile(profile) {
-        return {
-          id: profile.sub,
-          name: profile.name,
-          email: profile.email,
-          image: profile.picture,
-          bio: "",
-          isActive: true,
-          accessToken: "",
-          refreshToken: "",
-        };
-      },
-    }),
+    // Google({
+    //   clientId: process.env.GOOGLE_CLIENT_ID!,
+    //   clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    //   authorization: {
+    //     params: {
+    //       prompt: "consent",
+    //       access_type: "offline",
+    //       response_type: "code",
+    //     },
+    //   },
+    //   profile(profile) {
+    //     return {
+    //       id: profile.sub,
+    //       name: profile.name,
+    //       email: profile.email,
+    //       image: profile.picture,
+    //       bio: "",
+    //       isActive: true,
+    //       accessToken: "",
+    //       refreshToken: "",
+    //     };
+    //   },
+    // }),
 
     // Credentials Provider for email/password authentication
+    // Credentials({
+    //   id: "credentials",
+    //   name: "Credentials",
+    //   credentials: {
+    //     email: { label: "Email", type: "email" },
+    //     password: { label: "Password", type: "password" },
+    //   },
+    //   async authorize(credentials) {
+    //     // Validate credentials schema
+    //     const parsedCredentials = z
+    //       .object({
+    //         email: z.string().email("Invalid email format"),
+    //         password: z
+    //           .string()
+    //           .min(6, "Password must be at least 6 characters"),
+    //       })
+    //       .safeParse(credentials);
+
+    //     if (!parsedCredentials.success) {
+    //       console.error(
+    //         "Credential validation failed:",
+    //         parsedCredentials.error
+    //       );
+    //       return null;
+    //     }
+
+    //     const { email, password } = parsedCredentials.data;
+
+    //     try {
+    //       // Call backend API for authentication
+    //       const response = await api.post<
+    //         ApiTypes.ApiResponse<BackendAuthResponse>
+    //       >("/auth/login", {
+    //         email,
+    //         password,
+    //       });
+
+    //       // Handle successful authentication
+    //       if (response.statusCode === 200 && response.data?.user) {
+    //         const { user, accessToken, refreshToken } = response.data;
+
+    //         return {
+    //           id: user.id.toString(),
+    //           email: user.email,
+    //           name: user.name,
+    //           image: user.thumbnailUrl || null,
+    //           bio: user.bio || "",
+    //           isActive: user.isActive,
+    //           accessToken,
+    //           refreshToken,
+    //         };
+    //       }
+
+    //       console.error("Invalid backend response format:", response.data);
+    //       return null;
+    //     } catch (error: unknown) {
+    //       console.error("Authentication error:", error);
+
+    //       // Throw error with user-friendly message
+    //       let errorMessage = "Invalid credentials";
+
+    //       if (
+    //         typeof error === "object" &&
+    //         error !== null &&
+    //         "response" in error
+    //       ) {
+    //         const axiosError = error as {
+    //           response?: { data?: { message?: string } };
+    //         };
+    //         errorMessage = axiosError.response?.data?.message || errorMessage;
+    //       } else if (error instanceof Error) {
+    //         errorMessage = error.message;
+    //       }
+
+    //       throw new Error(errorMessage);
+    //     }
+    //   },
+    // }),
+
+    // Custom Google provider for backend integration
     Credentials({
-      id: "credentials",
-      name: "Credentials",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials) {
-        // Validate credentials schema
-        const parsedCredentials = z
-          .object({
-            email: z.string().email("Invalid email format"),
-            password: z
-              .string()
-              .min(6, "Password must be at least 6 characters"),
-          })
-          .safeParse(credentials);
-
-        if (!parsedCredentials.success) {
-          console.error(
-            "Credential validation failed:",
-            parsedCredentials.error
-          );
-          return null;
-        }
-
-        const { email, password } = parsedCredentials.data;
-
-        try {
-          // Call backend API for authentication
-          const response = await api.post<
-            ApiTypes.ApiResponse<BackendAuthResponse>
-          >("/auth/login", {
-            email,
-            password,
-          });
-
-          // Handle successful authentication
-          if (response.statusCode === 200 && response.data?.user) {
-            const { user, accessToken, refreshToken } = response.data;
-
-            return {
-              id: user.id.toString(),
-              email: user.email,
-              name: user.name,
-              image: user.thumbnailUrl || null,
-              bio: user.bio || "",
-              isActive: user.isActive,
-              accessToken,
-              refreshToken,
-            };
+      name: "CustomGoogle",
+      credentials: {},
+      async authorize(credentials, req) {
+        // Lấy cookie accessToken từ backend sau khi login thành công
+        // hoặc nếu bạn muốn BE trả JSON thì handle ở đây
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/auth/check-auth`,
+          {
+            credentials: "include",
           }
+        );
+        const data = await res.json();
 
-          console.error("Invalid backend response format:", response.data);
-          return null;
-        } catch (error: any) {
-          console.error("Authentication error:", error);
-
-          // Throw error with user-friendly message
-          const errorMessage =
-            error.response?.data?.message ||
-            error.message ||
-            "Invalid credentials";
-
-          throw new Error(errorMessage);
+        if (data?.metadata?.authenticated) {
+          return data.metadata.user; // => user info
         }
+        return null;
       },
     }),
   ],
@@ -226,5 +258,5 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
   },
 
   // Enable debug in development
-  debug: process.env.NODE_ENV === "development",
+  debug: process.env.APP_ENV === "development",
 });

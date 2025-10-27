@@ -43,3 +43,9 @@ export type {
   AuthState,
   AuthActions,
 } from "../lib/auth/stores/auth-store";
+
+// Collections Store (Client-only)
+export { useCollectionsStore } from "./collections-store";
+
+// Collection Search Store (Client-only)
+export { useCollectionSearchStore } from "./collection-search-store";

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { SessionProvider } from "@/components/providers/session-provider";
-import { ReactQueryProvider } from "@/lib/api/core";
-import { Toaster } from "@/components/ui/sonner";
-import { auth } from "@/lib/auth/auth";
-import { APISetup } from "@/lib/api/core/api-setup";
+import ApiClientProvider from "@/lib/api/providers/api-client-provider";
+import { headers } from "next/headers";
+import { cookieToInitialState } from "wagmi";
+import { getConfig } from "@/lib/configs/wagmi.config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -18,8 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Next.js App - Authentication Template",
-  description: "Next.js 15 with NextAuth v5 and Backend API Integration",
+  title: "NFT Marketplace - Web3 Authentication",
+  description:
+    "Next.js 15 NFT Marketplace with Wagmi and RainbowKit Integration",
 };
 
 export default async function RootLayout({
@@ -27,21 +27,20 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Get session on server for initial render
-  const session = await auth();
+  // Hydrate wagmi state from cookies for SSR
+  const initialState = cookieToInitialState(
+    getConfig(),
+    (await headers()).get("cookie")
+  );
 
   return (
     <html lang="en" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <ReactQueryProvider>
-          <SessionProvider session={session}>
-            <APISetup />
-            {children}
-            <Toaster />
-          </SessionProvider>
-        </ReactQueryProvider>
+        <ApiClientProvider initialState={initialState}>
+          {children}
+        </ApiClientProvider>
       </body>
     </html>
   );

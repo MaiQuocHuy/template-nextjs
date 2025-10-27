@@ -1,63 +1,58 @@
 /**
- * React Query Provider Component
+ * React Query + Web3 Provider
  *
- * Provides QueryClient context to the entire application with
- * streaming hydration support for Next.js 15 App Router.
+ * Combines:
+ * - React Query (with streaming hydration)
+ * - wagmi (Ethereum client)
+ * - RainbowKit (Wallet UI)
  *
  * Features:
- * - SSR-safe QueryClient initialization
- * - Streaming hydration with ReactQueryStreamedHydration
- * - React Query DevTools in development
- * - Proper client/server separation
- *
- * Usage:
- * Wrap your app in layout.tsx:
- * ```tsx
- * <ReactQueryProvider>
- *   {children}
- * </ReactQueryProvider>
- * ```
- *
- * @see https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr
+ * ✅ SSR-safe QueryClient initialization
+ * ✅ Compatible with Next.js 15 App Router
+ * ✅ No MetaMask SDK or React Native deps
+ * ✅ Works seamlessly with RainbowKit + WalletConnect
  */
-
 "use client";
 
 import * as React from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ReactQueryStreamedHydration } from "@tanstack/react-query-next-experimental";
+
+import "@rainbow-me/rainbowkit/styles.css";
+import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
+import { WagmiProvider } from "wagmi";
 import { getQueryClient } from "../core/query-client";
+import { getConfig, appInfo } from "@/lib/configs/wagmi.config";
 
 export interface ReactQueryProviderProps {
   children: React.ReactNode;
+  initialState?: any;
 }
 
-/**
- * React Query Provider with streaming hydration
- *
- * IMPORTANT: This component must be a Client Component ('use client')
- * because QueryClientProvider uses React Context under the hood
- */
-export function ReactQueryProvider({ children }: ReactQueryProviderProps) {
-  // NOTE: Avoid useState when initializing the query client if you don't
-  //       have a suspense boundary between this and the code that may
-  //       suspend because React will throw away the client on the initial
-  //       render if it suspends and there is no boundary
-  const queryClient = getQueryClient();
+export function ReactQueryProvider({
+  children,
+  initialState,
+}: ReactQueryProviderProps) {
+  // Use useState to ensure QueryClient and Config are created only once per client-side mount
+  // This prevents issues with SSR/hydration when using wagmi
+  const [config] = React.useState(() => getConfig());
+  const [queryClient] = React.useState(() => getQueryClient());
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {/* Streaming hydration for better performance */}
-      <ReactQueryStreamedHydration>{children}</ReactQueryStreamedHydration>
+    <WagmiProvider config={config} initialState={initialState}>
+      <QueryClientProvider client={queryClient}>
+        <ReactQueryStreamedHydration>
+          <RainbowKitProvider appInfo={appInfo}>{children}</RainbowKitProvider>
+        </ReactQueryStreamedHydration>
 
-      {/* DevTools only in development */}
-      {process.env.NODE_ENV === "development" && (
-        <ReactQueryDevtools
-          initialIsOpen={false}
-          buttonPosition="bottom-left"
-        />
-      )}
-    </QueryClientProvider>
+        {process.env.APP_ENV === "development" && (
+          <ReactQueryDevtools
+            initialIsOpen={false}
+            buttonPosition="bottom-left"
+          />
+        )}
+      </QueryClientProvider>
+    </WagmiProvider>
   );
 }

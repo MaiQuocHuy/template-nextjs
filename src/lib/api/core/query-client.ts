@@ -33,7 +33,7 @@ export function makeQueryClient() {
         retry: 1,
 
         // Refetch on window focus in production
-        refetchOnWindowFocus: process.env.NODE_ENV === "production",
+        refetchOnWindowFocus: process.env.APP_ENV === "production",
       },
       mutations: {
         // Retry mutations once

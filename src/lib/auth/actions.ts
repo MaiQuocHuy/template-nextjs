@@ -147,15 +147,21 @@ export async function signup(
         message: response.message || "Registration failed",
       };
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Signup error:", error);
 
     // Handle backend API errors
-    if (error.response?.data) {
-      const errorData = error.response.data;
-      return {
-        message: errorData.message || "Registration failed. Please try again.",
+    if (typeof error === "object" && error !== null && "response" in error) {
+      const axiosError = error as {
+        response?: { data?: { message?: string } };
       };
+      if (axiosError.response?.data) {
+        return {
+          message:
+            axiosError.response.data.message ||
+            "Registration failed. Please try again.",
+        };
+      }
     }
 
     return {

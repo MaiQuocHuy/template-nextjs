@@ -14,7 +14,7 @@
  * - Compatible with React Query and NextAuth
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/v1/api";
 const DEFAULT_TIMEOUT = 10000; // 10 seconds
 
 /**
@@ -469,7 +469,7 @@ export function setupAuthInterceptor(
  * Logs all requests and responses in development
  */
 export function setupLoggingInterceptor(): void {
-  if (process.env.NODE_ENV === "development") {
+  if (process.env.APP_ENV === "development") {
     addRequestInterceptor((config) => {
       console.log("[API Request]", config.method, config);
       return config;

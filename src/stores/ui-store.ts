@@ -26,6 +26,7 @@ export type Theme = "light" | "dark" | "system";
 export interface Modal {
   id: string;
   isOpen: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data?: any;
 }
 
@@ -56,6 +57,7 @@ export interface UIActions {
   toggleSidebarCollapsed: () => void;
 
   // Modals
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   openModal: (id: string, data?: any) => void;
   closeModal: (id: string) => void;
   toggleModal: (id: string) => void;

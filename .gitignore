@@ -42,3 +42,10 @@ next-env.d.ts
 
 .cursor
 .cursorignore
+
+.github/instructions/
+
+docs/
+
+certs/
+*.pem
